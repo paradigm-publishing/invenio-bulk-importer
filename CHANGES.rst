@@ -8,6 +8,11 @@
 Changes
 =======
 
+Version 0.1.4 (released 2026-11-03)
+
+- fix(mappings): disable date detection on importer records, so parallel
+  reindexing no longer rejects documents.
+
 Version 0.1.3 (released 2026-10-22)
 
 - fix(permissions): allow system file metadata extraction on importer
