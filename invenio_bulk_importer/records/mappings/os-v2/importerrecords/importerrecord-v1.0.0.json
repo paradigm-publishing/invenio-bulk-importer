@@ -1,6 +1,7 @@
 {
     "mappings": {
       "dynamic": "strict",
+      "date_detection": false,
       "properties": {
         "created": {
           "type": "date"
