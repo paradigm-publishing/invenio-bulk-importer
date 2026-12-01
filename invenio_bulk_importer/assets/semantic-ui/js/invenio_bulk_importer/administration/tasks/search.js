@@ -5,7 +5,7 @@
 // under the terms of the MIT License; see LICENSE file for more details.
 
 import React from "react";
-import ReactDOM from "react-dom";
+import { createRoot } from "react-dom/client";
 import { BulkImporter } from "@ubiquitypress/react-invenio-bulk-importer";
 import "@ubiquitypress/react-invenio-bulk-importer/style.css";
 
@@ -21,7 +21,7 @@ const initializeBulkImporter = () => {
     return;
   }
 
-  ReactDOM.render(<BulkImporterSearchApp />, domContainer);
+  createRoot(domContainer).render(<BulkImporterSearchApp />);
 };
 
 initializeBulkImporter();

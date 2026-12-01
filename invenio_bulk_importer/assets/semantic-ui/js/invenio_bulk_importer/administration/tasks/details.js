@@ -5,7 +5,7 @@
 // under the terms of the MIT License; see LICENSE file for more details.
 
 import React from "react";
-import ReactDOM from "react-dom";
+import { createRoot } from "react-dom/client";
 import { BulkImporter } from "@ubiquitypress/react-invenio-bulk-importer";
 import "@ubiquitypress/react-invenio-bulk-importer/style.css";
 
@@ -24,7 +24,7 @@ const initializeBulkImporterDetails = () => {
   // Extract data from DOM attributes
   const taskId = JSON.parse(domContainer.dataset.pid);
 
-  ReactDOM.render(<BulkImporterDetailsApp taskId={taskId} />, domContainer);
+  createRoot(domContainer).render(<BulkImporterDetailsApp taskId={taskId} />);
 };
 
 initializeBulkImporterDetails();
