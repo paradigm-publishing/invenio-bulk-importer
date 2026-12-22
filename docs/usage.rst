@@ -53,6 +53,9 @@ The importer is permissive about empty columns: omitting a column is the
 same as leaving every cell blank. Required fields are listed explicitly in
 `Field reference`_.
 
+Spaces around column names are ignored, and so is the byte order mark Excel
+writes at the start of a file saved as "CSV UTF-8".
+
 
 Column patterns
 ---------------

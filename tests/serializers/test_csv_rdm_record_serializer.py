@@ -1,4 +1,6 @@
+import csv
 from copy import deepcopy
+from io import StringIO
 
 from invenio_bulk_importer.serializers.records.csv import (
     CSVRDMRecordSerializer,
@@ -408,3 +410,69 @@ def test_record_transform_accepts_exported_files_column(running_app, csv_rdm_rec
 
     assert errors is None
     assert result["files"] == ["treatment.pdf", "image1.png"]
+
+
+def test_load_strips_byte_order_mark():
+    """A BOM, as Excel writes in "CSV UTF-8", is not part of the first column."""
+    serializer = CSVRDMRecordSerializer()
+    stream = StringIO(
+        "\ufefffilenames,title\r\n"  # header
+        "thesis.pdf,A thesis\r\n"  # record
+    )
+
+    (row,) = serializer.load(stream)
+
+    assert row == {"filenames": "thesis.pdf", "title": "A thesis"}
+
+
+def test_load_strips_byte_order_mark_before_quoted_column_name():
+    """A BOM ahead of a quoted name does not leave the quotes in the name."""
+    serializer = CSVRDMRecordSerializer()
+    stream = StringIO(
+        '\ufeff"filenames","title"\r\n'  # header
+        '"thesis.pdf","A thesis"\r\n'  # record
+    )
+
+    (row,) = serializer.load(stream)
+
+    assert row == {"filenames": "thesis.pdf", "title": "A thesis"}
+
+
+def test_record_keeps_its_files_when_csv_has_byte_order_mark(
+    running_app, csv_rdm_record
+):
+    """A BOM ahead of ``filenames`` does not import the record without files."""
+    serializer = CSVRDMRecordSerializer()
+    filenames = csv_rdm_record.pop("filenames")
+    # The BOM only affects the first column, so ``filenames`` has to be it.
+    record = {"filenames": filenames, **csv_rdm_record}
+    stream = StringIO(newline="")
+    stream.write("\ufeff")
+    writer = csv.DictWriter(stream, fieldnames=record)
+    writer.writeheader()
+    writer.writerow(record)
+    stream.seek(0)
+
+    (row,) = serializer.load(stream)
+    result, errors = serializer.transform(row)
+
+    assert errors is None
+    assert result["files"] == ["treatment.pdf", "image1.png"]
+
+
+def test_load_empty_file_yields_no_rows():
+    """A file without even a header has no rows, and is not an error."""
+    assert list(CSVRDMRecordSerializer().load(StringIO(""))) == []
+
+
+def test_load_strips_spaces_around_column_names():
+    """A space left around a column name does not hide the column."""
+    serializer = CSVRDMRecordSerializer()
+    stream = StringIO(
+        "filenames , title\r\n"  # header
+        "thesis.pdf,A thesis\r\n"  # record
+    )
+
+    (row,) = serializer.load(stream)
+
+    assert row == {"filenames": "thesis.pdf", "title": "A thesis"}

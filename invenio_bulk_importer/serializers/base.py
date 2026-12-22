@@ -11,6 +11,7 @@
 import csv
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from itertools import chain
 from typing import IO, Iterator
 
 
@@ -103,6 +104,17 @@ class CSVSerializer(Serializer):
         return {k: v for k, v in row.items() if v != ""}
 
     def load(self, stream: IO, **kwargs) -> Iterator[dict]:
-        """Load the content of the stream using ``DictReader``."""
-        for row in csv.DictReader(stream, **kwargs):
+        """Load the content of the stream using ``DictReader``.
+
+        Column names are cleaned of a byte order mark, which Excel writes when
+        saving as "CSV UTF-8", and of surrounding spaces. Left in, either
+        makes the name unrecognised, and that column is then ignored.
+        """
+        # The mark has to go before parsing: ahead of a quoted name, it makes
+        # the quotes part of the name.
+        first_line = next(stream, "").removeprefix("\ufeff")
+        reader = csv.DictReader(chain([first_line], stream), **kwargs)
+        if reader.fieldnames:
+            reader.fieldnames = [name.strip() for name in reader.fieldnames]
+        for row in reader:
             yield self._clean_row(row)
